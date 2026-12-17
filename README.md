@@ -1,0 +1,2 @@
+# expenses-splitter-
+expanses calculator 
