@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salary &amp; Attendance Pro — Calendar Edition</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    @media print {
+      body {
+        background: white !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #payslipModal {
+        position: static !important;
+        background: white !important;
+        padding: 0 !important;
+      }
+      #payslipModalContent {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Salary Pro" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-4 px-3 sm:py-8 sm:px-6">
+  <main class="max-w-4xl mx-auto no-print space-y-4">
+    <!-- Top App Shell -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Executive Header -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white px-5 py-4 sm:px-6 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Salary &amp; Attendance Pro</h1>
+            <p class="text-xs text-slate-300 mt-0.5">Calendar Attendance, Overtime &amp; Monthly Payroll</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="syncBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
+            Manual Mode
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Auto-Saved
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="border-b border-slate-200 bg-slate-50/80 px-4 sm:px-6 flex items-center justify-between gap-2">
+        <div class="flex gap-1 overflow-x-auto" role="tablist" aria-label="App Views">
+          <button
+            id="tabCalendarBtn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="px-4 py-3 text-sm font-semibold border-b-2 border-orange-600 text-orange-700 transition cursor-pointer whitespace-nowrap"
+          >
+            Calendar Log
+          </button>
+          <button
+            id="tabSummaryBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap"
+          >
+            Salary Summary
+          </button>
+          <button
+            id="tabHistoryBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap"
+          >
+            History (<span id="historyTabCount">0</span>)
+          </button>
+          <button
+            id="tabExchangeBtn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap"
+          >
+            Exchange
+          </button>
+        </div>
+        <div class="hidden md:flex items-center gap-2 text-xs text-slate-500">
+          <span>Gross:</span>
+          <strong id="headerGrossPreview" class="text-sm font-bold text-emerald-700">AED 5,504</strong>
+        </div>
+      </div>
+
+      <!-- TAB 1: CALENDAR LOG -->
+      <div id="calendarView" class="p-4 sm:p-6 space-y-5">
+        <!-- Month Controls & Clear Action -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 sm:p-3">
+          <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+            <button
+              id="prevMonthBtn"
+              type="button"
+              aria-label="Previous Month"
+              class="p-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs transition cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div class="flex items-center gap-1.5 flex-1 sm:flex-initial justify-center">
+              <select
+                id="monthSelect"
+                aria-label="Select Month"
+                class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none cursor-pointer"
+              >
+                <option value="01">January</option>
+                <option value="02">February</option>
+                <option value="03">March</option>
+                <option value="04">April</option>
+                <option value="05">May</option>
+                <option value="06">June</option>
+                <option value="07">July</option>
+                <option value="08">August</option>
+                <option value="09">September</option>
+                <option value="10">October</option>
+                <option value="11" selected>November</option>
+                <option value="12">December</option>
+              </select>
+              <select
+                id="yearSelect"
+                aria-label="Select Year"
+                class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none cursor-pointer"
+              ></select>
+            </div>
+
+            <button
+              id="nextMonthBtn"
+              type="button"
+              aria-label="Next Month"
+              class="p-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs transition cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <button
+            id="clearMonthBtn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 active:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Clear Month Log</span>
+          </button>
+        </div>
+
+        <!-- Monthly KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-gradient-to-b from-emerald-50 to-emerald-100/70 border border-emerald-200 border-b-4 border-b-emerald-400 shadow-sm rounded-xl py-2 px-3">
+            <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide leading-tight">Present</div>
+            <div id="logPresentCount" class="text-lg font-extrabold text-emerald-950 leading-tight mt-0.5">30</div>
+          </div>
+          <div class="bg-gradient-to-b from-rose-50 to-rose-100/70 border border-rose-200 border-b-4 border-b-rose-400 shadow-sm rounded-xl py-2 px-3">
+            <div class="text-[10px] font-bold text-rose-700 uppercase tracking-wide leading-tight">Leave</div>
+            <div id="logLeaveCount" class="text-lg font-extrabold text-rose-950 leading-tight mt-0.5">0</div>
+          </div>
+          <div class="bg-gradient-to-b from-sky-50 to-sky-100/70 border border-sky-200 border-b-4 border-b-sky-400 shadow-sm rounded-xl py-2 px-3">
+            <div class="text-[10px] font-bold text-sky-700 uppercase tracking-wide leading-tight">Normal OT</div>
+            <div id="logNormalOtSum" class="text-lg font-extrabold text-sky-950 leading-tight mt-0.5">0 hrs</div>
+          </div>
+          <div class="bg-gradient-to-b from-purple-50 to-purple-100/70 border border-purple-200 border-b-4 border-b-purple-400 shadow-sm rounded-xl py-2 px-3">
+            <div class="text-[10px] font-bold text-purple-700 uppercase tracking-wide leading-tight">Holiday OT</div>
+            <div id="logHolidayOtSum" class="text-lg font-extrabold text-purple-950 leading-tight mt-0.5">0 hrs</div>
+          </div>
+        </div>
+
+        <!-- Calendar + Selected Day Editor Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- 7-Column Calendar Grid -->
+          <div class="lg:col-span-8 border-2 border-slate-300 rounded-2xl overflow-hidden bg-white shadow-sm">
+            <div class="grid grid-cols-[repeat(7,minmax(0,1fr))] bg-slate-100 border-b-2 border-slate-300 text-center text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+              <div class="py-2.5 text-purple-700">Sun</div>
+              <div class="py-2.5 text-slate-600">Mon</div>
+              <div class="py-2.5 text-slate-600">Tue</div>
+              <div class="py-2.5 text-slate-600">Wed</div>
+              <div class="py-2.5 text-slate-600">Thu</div>
+              <div class="py-2.5 text-slate-600">Fri</div>
+              <div class="py-2.5 text-slate-600">Sat</div>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-[repeat(7,minmax(0,1fr))] bg-slate-300 gap-px"></div>
+          </div>
+
+          <!-- Selected Day Editor Panel -->
+          <div id="dayEditorPanel" class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+            <div id="noDateSelectedMsg" class="hidden py-6 text-center space-y-1.5">
+              <div class="text-sm font-semibold text-slate-700">No date selected</div>
+              <p class="text-xs text-slate-500">Tap any date on the calendar to mark attendance or add OT hours.</p>
+            </div>
+
+            <div id="dayEditorControls" class="space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <button
+                id="prevDayBtn"
+                type="button"
+                aria-label="Previous Date"
+                class="p-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 shadow-2xs transition cursor-pointer shrink-0"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+
+              <div class="flex-1 text-center min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Selected Date</div>
+                <h2 id="selectedDateTitle" class="text-base font-bold text-slate-900 mt-0.5">01 Nov 2026 · Sun</h2>
+                <span id="selectedSundayTag" class="hidden inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                  Sunday OT
+                </span>
+              </div>
+
+              <button
+                id="nextDayBtn"
+                type="button"
+                aria-label="Next Date"
+                class="p-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 shadow-2xs transition cursor-pointer shrink-0"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+
+            <!-- Attendance Buttons -->
+            <div>
+              <div class="text-xs font-semibold text-slate-600 mb-2">Attendance Status</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button id="editBtnP" type="button" class="py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer">
+                  P · Present
+                </button>
+                <button id="editBtnHD" type="button" class="py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer">
+                  HD · Half
+                </button>
+                <button id="editBtnL" type="button" class="py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer">
+                  L · Leave
+                </button>
+              </div>
+            </div>
+
+            <!-- Independent Holiday OT Toggle -->
+            <div>
+              <div class="text-xs font-semibold text-slate-600 mb-2">Overtime Type</div>
+              <button
+                id="editBtnH"
+                type="button"
+                class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-between transition cursor-pointer"
+              >
+                <span>H · Holiday OT</span>
+                <span id="editBtnHState" class="px-2 py-0.5 rounded-md text-[11px]">OFF</span>
+              </button>
+              <p class="text-[11px] text-slate-500 mt-1.5">
+                Keep <strong>P</strong> + <strong>H</strong> together when you work on a festival or holiday. Sundays always count as Holiday OT.
+              </p>
+            </div>
+
+            <!-- OT Hours Input + Quick Chips -->
+            <div>
+              <label for="selectedOtInput" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                OT Hours for This Day
+              </label>
+              <input
+                id="selectedOtInput"
+                type="number"
+                min="0"
+                max="24"
+                step="0.5"
+                value="0"
+                class="w-full bg-amber-50 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-xl px-3 py-2 text-right text-base font-bold text-slate-900 outline-none transition"
+              />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" data-ot-chip="0" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">No OT</button>
+                <button type="button" data-ot-chip="1" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">1h</button>
+                <button type="button" data-ot-chip="2" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">2h</button>
+                <button type="button" data-ot-chip="4" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">4h</button>
+                <button type="button" data-ot-chip="8" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">8h</button>
+                <button type="button" data-ot-chip="10" class="ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">10h</button>
+              </div>
+            </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend & Live Salary Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+          <div class="flex flex-wrap gap-3 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> P: Present</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> HD: Half-Day</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> L: Leave</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> H: Holiday OT</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 flex items-center gap-3">
+            <span class="text-xs font-semibold text-emerald-800">Estimated Gross:</span>
+            <span id="logGrossPreview" class="text-base font-bold text-emerald-950">AED 5,504</span>
+          </div>
+        </div>
+
+        <!-- Compact INR Salary Preview + Shortcut to Exchange Tab -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="calConvertedLabel" class="text-xs font-semibold text-indigo-800">Estimated in INR:</span>
+            <span id="convertedInrGross" class="text-base font-extrabold text-indigo-950">₹ 1,26,592</span>
+          </div>
+          <button
+            id="openExchangeTabBtn"
+            type="button"
+            class="text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-lg transition cursor-pointer"
+          >
+            Rate Setup →
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: SALARY SUMMARY -->
+      <div id="summaryView" class="hidden">
+        <!-- Instruction Banner -->
+        <div class="bg-amber-50 border-b border-amber-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-medium text-amber-900">* Fill Only in Yellow</span>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-amber-900 cursor-pointer">
+            <input id="syncToggle" type="checkbox" class="rounded border-amber-400 text-orange-600 focus:ring-orange-500" />
+            <span>Auto-fill Leave &amp; OT from Calendar Log</span>
+          </label>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <!-- Left Column: Inputs & Settings -->
+            <div class="md:col-span-6 space-y-5">
+              <section aria-labelledby="inputs-heading">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                  <h2 id="inputs-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Your Monthly Details
+                  </h2>
+                  <div class="flex items-center gap-2">
+                    <label for="currencyLabel" class="text-xs font-medium text-slate-500">Currency:</label>
+                    <input
+                      id="currencyLabel"
+                      type="text"
+                      list="currencyPresets"
+                      maxlength="10"
+                      value="AED"
+                      placeholder="AED"
+                      class="w-20 bg-white border border-slate-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 text-center outline-none transition"
+                    />
+                    <datalist id="currencyPresets">
+                      <option value="AED"></option>
+                      <option value="INR"></option>
+                      <option value="SAR"></option>
+                      <option value="USD"></option>
+                      <option value="EUR"></option>
+                      <option value="GBP"></option>
+                    </datalist>
+                  </div>
+                </div>
+
+                <div class="space-y-2.5">
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="daysInMonth" class="col-span-7 text-sm font-medium text-slate-700">Day in Month</label>
+                    <input
+                      id="daysInMonth"
+                      type="number"
+                      min="1"
+                      max="31"
+                      step="1"
+                      value="31"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="salaryPerMonth" class="col-span-7 text-sm font-medium text-slate-700">Salary/Month</label>
+                    <input
+                      id="salaryPerMonth"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="4000"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="leaveDays" class="col-span-7 text-sm font-medium text-slate-700">Leave</label>
+                    <input
+                      id="leaveDays"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value="1"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="otNormal" class="col-span-7 text-sm font-medium text-slate-700">
+                      OT Hours Normal <button type="button" id="normalMultBadge" title="Tap to edit Normal OT multiplier" class="text-xs font-semibold text-orange-600 hover:underline cursor-pointer">(1.25×)</button>
+                    </label>
+                    <input
+                      id="otNormal"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value="76"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="otHoliday" class="col-span-7 text-sm font-medium text-slate-700">
+                      OT Hours Holidays <button type="button" id="holidayMultBadge" title="Tap to edit Holiday OT multiplier" class="text-xs font-semibold text-orange-600 hover:underline cursor-pointer">(1.50×)</button>
+                    </label>
+                    <input
+                      id="otHoliday"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value="41"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-12 items-center gap-2">
+                    <label for="deduction" class="col-span-7 text-sm font-medium text-slate-700">Deduction if any</label>
+                    <input
+                      id="deduction"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="386"
+                      class="col-span-5 w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-3 py-2 text-right font-semibold text-slate-900 outline-none transition"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <!-- Custom OT Rate Settings -->
+              <details id="otSettingsDetails" open class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <summary id="otSettingsSummary" class="text-xs font-semibold uppercase tracking-wider text-slate-600 cursor-pointer select-none">
+                  OT Rate Settings (80% base, 1.25× / 1.50×)
+                </summary>
+                <div class="grid grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-slate-200">
+                  <div>
+                    <label for="basePct" class="block text-[11px] font-semibold text-slate-600 mb-1">Base %</label>
+                    <input
+                      id="basePct"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="80"
+                      class="w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-900 text-right outline-none transition"
+                    />
+                  </div>
+                  <div>
+                    <label for="normalMult" class="block text-[11px] font-semibold text-slate-600 mb-1">Normal OT (×)</label>
+                    <input
+                      id="normalMult"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="1.25"
+                      class="w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-900 text-right outline-none transition"
+                    />
+                  </div>
+                  <div>
+                    <label for="holidayMult" class="block text-[11px] font-semibold text-slate-600 mb-1">Holiday OT (×)</label>
+                    <input
+                      id="holidayMult"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="1.50"
+                      class="w-full bg-amber-100 border border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-900 text-right outline-none transition"
+                    />
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Right Column: Breakdown & Actions -->
+            <div class="md:col-span-6 flex flex-col justify-between space-y-5">
+              <section aria-labelledby="results-heading">
+                <h2 id="results-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+                  Calculated Breakdown
+                </h2>
+                <div class="rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-200 bg-slate-50">
+                  <div class="flex items-center justify-between px-4 py-3 text-sm">
+                    <span class="text-slate-600">Worked Days</span>
+                    <span id="workedDays" class="font-semibold text-slate-900">30</span>
+                  </div>
+                  <div class="flex items-center justify-between px-4 py-3 text-sm">
+                    <span class="text-slate-600">Salary Cut On Leave</span>
+                    <span id="leaveCut" class="font-semibold text-slate-900">AED 129</span>
+                  </div>
+                  <div class="flex items-center justify-between px-4 py-3 text-sm">
+                    <span id="oneHourLabel" class="text-slate-600">One Hours on 80%</span>
+                    <span id="oneHour80" class="font-semibold text-slate-900">AED 13</span>
+                  </div>
+                  <div class="flex items-center justify-between px-4 py-3 text-sm">
+                    <span class="text-slate-600">Earn Salary</span>
+                    <span id="earnSalary" class="font-semibold text-slate-900">AED 3,871</span>
+                  </div>
+                  <div class="flex items-center justify-between px-4 py-3 text-sm">
+                    <span class="text-slate-600">Total OT Pay</span>
+                    <span id="totalOtPay" class="font-semibold text-slate-900">AED 2,019</span>
+                  </div>
+                  <div class="flex items-center justify-between px-4 py-4 bg-emerald-100 border-t-2 border-emerald-300">
+                    <span class="text-base font-bold italic text-emerald-950">Gross Salary</span>
+                    <span id="grossSalary" class="text-2xl font-extrabold text-emerald-950">AED 5,504</span>
+                  </div>
+                </div>
+              </section>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2.5">
+                <button
+                  id="saveHistoryBtn"
+                  type="button"
+                  class="bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer"
+                >
+                  Save to History
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    id="viewPayslipBtn"
+                    type="button"
+                    class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2.5 px-3 rounded-xl transition cursor-pointer"
+                  >
+                    View Payslip
+                  </button>
+                  <button
+                    id="downloadCsvBtn"
+                    type="button"
+                    class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold py-2.5 px-3 rounded-xl transition cursor-pointer"
+                  >
+                    Download CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: HISTORY -->
+      <div id="historyView" class="hidden p-5 sm:p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Total Gross Earned</div>
+            <div id="histTotalGross" class="text-xl font-bold text-slate-900 mt-0.5">AED 0</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Total OT Hours</div>
+            <div id="histTotalOt" class="text-xl font-bold text-slate-900 mt-0.5">0 hrs</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Avg Monthly Salary</div>
+            <div id="histAvgGross" class="text-xl font-bold text-slate-900 mt-0.5">AED 0</div>
+          </div>
+        </div>
+
+        <div id="historyListContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 4: EXCHANGE -->
+      <div id="exchangeView" class="hidden p-5 sm:p-6 space-y-5">
+        <!-- Exchange Rate Setup Card -->
+        <section class="bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="exchangeSetupTitle" class="text-xs font-bold uppercase tracking-wider text-indigo-900">Exchange Rate Setup (AED → INR)</h2>
+              <p id="rateStatusText" class="text-xs text-indigo-700/80 mt-0.5">Checking live AED → INR rate...</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-900 bg-white/80 border border-indigo-200 px-3 py-1.5 rounded-xl cursor-pointer select-none">
+              <input id="autoUpdateRateToggle" type="checkbox" checked class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Auto-update</span>
+            </label>
+          </div>
+
+          <!-- From / Swap / To Selectors (10 Major Currencies) -->
+          <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-end">
+            <div class="sm:col-span-5">
+              <label for="fromCurrencySelect" class="block text-[11px] font-bold uppercase tracking-wide text-indigo-800 mb-1">From Currency</label>
+              <select
+                id="fromCurrencySelect"
+                class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none cursor-pointer"
+              ></select>
+            </div>
+            <div class="sm:col-span-1 flex justify-center">
+              <button
+                id="swapCurrencyBtn"
+                type="button"
+                title="Swap currencies"
+                aria-label="Swap currencies"
+                class="p-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold transition cursor-pointer"
+              >
+                ⇄
+              </button>
+            </div>
+            <div class="sm:col-span-5">
+              <label for="toCurrencySelect" class="block text-[11px] font-bold uppercase tracking-wide text-indigo-800 mb-1">To Currency</label>
+              <select
+                id="toCurrencySelect"
+                class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none cursor-pointer"
+              ></select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <span id="rateFromLabel">1 AED =</span>
+              <input
+                id="aedToInrRate"
+                type="number"
+                min="0"
+                step="any"
+                value="23"
+                placeholder="Rate"
+                aria-label="Exchange Rate"
+                class="w-24 bg-amber-100 border border-amber-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-3 py-2 text-right font-extrabold text-slate-900 outline-none transition"
+              />
+              <span id="rateToLabel">INR</span>
+            </div>
+            <button
+              id="refreshRateBtn"
+              type="button"
+              class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl shadow-xs transition cursor-pointer"
+            >
+              Update Live Rate
+            </button>
+          </div>
+        </section>
+
+        <!-- Monthly Salary Conversion Card -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+            <div id="exchMonthFromLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Month Gross Salary</div>
+            <div id="exchMonthGrossAed" class="text-2xl font-extrabold text-emerald-950 mt-1">AED 5,504</div>
+          </div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+            <div id="exchMonthToLabel" class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Month Salary in INR</div>
+            <div id="exchMonthGrossInr" class="text-2xl font-extrabold text-indigo-950 mt-1">₹ 1,26,592</div>
+          </div>
+        </section>
+
+        <!-- Last 5 Days Exchange Rate History -->
+        <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Last 5 Days Rate History</h3>
+            <span id="rateHistoryPairLabel" class="text-[11px] font-medium text-slate-500">AED → INR &amp; Gross Salary</span>
+          </div>
+          <div id="rateHistoryList" class="divide-y divide-slate-200"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Clear Month Confirmation Modal -->
+  <div id="clearConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full overflow-hidden">
+      <div class="p-5 space-y-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.1 12.29A2 2 0 004.92 19h14.16a2 2 0 001.73-2.85l-7.1-12.29a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Clear Month Log?</h3>
+        <p id="clearConfirmText" class="text-sm text-slate-600">
+          Are you sure you want to reset all attendance and overtime entries for November 2026?
+        </p>
+      </div>
+      <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
+        <button id="cancelClearBtn" type="button" class="text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer transition">
+          Cancel
+        </button>
+        <button id="confirmClearBtn" type="button" class="text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl cursor-pointer transition">
+          Yes, Clear Log
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payslip Preview Modal -->
+  <div id="payslipModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div id="payslipModalContent" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Monthly Salary Slip</h3>
+          <p id="payslipPeriod" class="text-xs text-slate-300 mt-0.5">November 2026</p>
+        </div>
+        <button id="closePayslipBtn" type="button" class="no-print text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg cursor-pointer">
+          Close
+        </button>
+      </div>
+      <div id="payslipBody" class="p-5 space-y-3 text-sm"></div>
+      <div class="no-print bg-slate-50 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
+        <button id="copyPayslipBtn" type="button" class="text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-3 py-2 rounded-lg cursor-pointer">
+          Copy Summary
+        </button>
+        <button id="printPayslipBtn" type="button" class="text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white px-3.5 py-2 rounded-lg cursor-pointer">
+          Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'salary_tracker_pro_v1';
+
+    const inputs = {
+      daysInMonth: document.getElementById('daysInMonth'),
+      salaryPerMonth: document.getElementById('salaryPerMonth'),
+      leaveDays: document.getElementById('leaveDays'),
+      otNormal: document.getElementById('otNormal'),
+      otHoliday: document.getElementById('otHoliday'),
+      deduction: document.getElementById('deduction')
+    };
+
+    const rateInputs = {
+      basePct: document.getElementById('basePct'),
+      normalMult: document.getElementById('normalMult'),
+      holidayMult: document.getElementById('holidayMult')
+    };
+
+    const currencyLabelInput = document.getElementById('currencyLabel');
+
+    const outputs = {
+      workedDays: document.getElementById('workedDays'),
+      leaveCut: document.getElementById('leaveCut'),
+      oneHour80: document.getElementById('oneHour80'),
+      earnSalary: document.getElementById('earnSalary'),
+      totalOtPay: document.getElementById('totalOtPay'),
+      grossSalary: document.getElementById('grossSalary')
+    };
+
+    const tabCalendarBtn = document.getElementById('tabCalendarBtn');
+    const tabSummaryBtn = document.getElementById('tabSummaryBtn');
+    const tabHistoryBtn = document.getElementById('tabHistoryBtn');
+    const tabExchangeBtn = document.getElementById('tabExchangeBtn');
+    const calendarView = document.getElementById('calendarView');
+    const summaryView = document.getElementById('summaryView');
+    const historyView = document.getElementById('historyView');
+    const exchangeView = document.getElementById('exchangeView');
+    const openExchangeTabBtn = document.getElementById('openExchangeTabBtn');
+    const exchMonthGrossAed = document.getElementById('exchMonthGrossAed');
+    const exchMonthGrossInr = document.getElementById('exchMonthGrossInr');
+    const rateHistoryList = document.getElementById('rateHistoryList');
+    const fromCurrencySelect = document.getElementById('fromCurrencySelect');
+    const toCurrencySelect = document.getElementById('toCurrencySelect');
+    const swapCurrencyBtn = document.getElementById('swapCurrencyBtn');
+    const exchangeSetupTitle = document.getElementById('exchangeSetupTitle');
+    const rateFromLabel = document.getElementById('rateFromLabel');
+    const rateToLabel = document.getElementById('rateToLabel');
+    const calConvertedLabel = document.getElementById('calConvertedLabel');
+    const exchMonthToLabel = document.getElementById('exchMonthToLabel');
+    const rateHistoryPairLabel = document.getElementById('rateHistoryPairLabel');
+
+    const MAJOR_CURRENCIES = [
+      { code: 'AED', name: 'UAE Dirham' },
+      { code: 'INR', name: 'Indian Rupee' },
+      { code: 'USD', name: 'US Dollar' },
+      { code: 'EUR', name: 'Euro' },
+      { code: 'GBP', name: 'British Pound' },
+      { code: 'SAR', name: 'Saudi Riyal' },
+      { code: 'JPY', name: 'Japanese Yen' },
+      { code: 'AUD', name: 'Australian Dollar' },
+      { code: 'CAD', name: 'Canadian Dollar' },
+      { code: 'CHF', name: 'Swiss Franc' }
+    ];
+
+    function populateCurrencySelects() {
+      [fromCurrencySelect, toCurrencySelect].forEach((sel) => {
+        sel.innerHTML = '';
+        MAJOR_CURRENCIES.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.code;
+          opt.textContent = `${c.code} — ${c.name}`;
+          sel.appendChild(opt);
+        });
+      });
+    }
+    populateCurrencySelects();
+    const historyTabCount = document.getElementById('historyTabCount');
+
+    const syncToggle = document.getElementById('syncToggle');
+    const syncBadge = document.getElementById('syncBadge');
+    const monthSelect = document.getElementById('monthSelect');
+    const yearSelect = document.getElementById('yearSelect');
+    const prevMonthBtn = document.getElementById('prevMonthBtn');
+    const nextMonthBtn = document.getElementById('nextMonthBtn');
+    const clearMonthBtn = document.getElementById('clearMonthBtn');
+    const clearConfirmModal = document.getElementById('clearConfirmModal');
+    const clearConfirmText = document.getElementById('clearConfirmText');
+    const cancelClearBtn = document.getElementById('cancelClearBtn');
+    const confirmClearBtn = document.getElementById('confirmClearBtn');
+
+    function populateYearSelect() {
+      const currentYear = new Date().getFullYear();
+      yearSelect.innerHTML = '';
+      for (let y = currentYear - 3; y <= currentYear + 5; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearSelect.appendChild(opt);
+      }
+    }
+
+    function syncMonthYearDropdowns(ym) {
+      const [y, m] = ym.split('-');
+      if (y && !Array.from(yearSelect.options).some((o) => o.value === y)) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        yearSelect.appendChild(opt);
+      }
+      if (y) yearSelect.value = y;
+      if (m) monthSelect.value = m;
+    }
+
+    populateYearSelect();
+    const calendarGrid = document.getElementById('calendarGrid');
+
+    const dayEditorPanel = document.getElementById('dayEditorPanel');
+    const noDateSelectedMsg = document.getElementById('noDateSelectedMsg');
+    const dayEditorControls = document.getElementById('dayEditorControls');
+    const prevDayBtn = document.getElementById('prevDayBtn');
+    const nextDayBtn = document.getElementById('nextDayBtn');
+    const selectedDateTitle = document.getElementById('selectedDateTitle');
+    const selectedSundayTag = document.getElementById('selectedSundayTag');
+    const editBtnP = document.getElementById('editBtnP');
+    const editBtnHD = document.getElementById('editBtnHD');
+    const editBtnL = document.getElementById('editBtnL');
+    const editBtnH = document.getElementById('editBtnH');
+    const editBtnHState = document.getElementById('editBtnHState');
+    const selectedOtInput = document.getElementById('selectedOtInput');
+
+    const otSettingsDetails = document.getElementById('otSettingsDetails');
+    const otSettingsSummary = document.getElementById('otSettingsSummary');
+    const normalMultBadge = document.getElementById('normalMultBadge');
+    const holidayMultBadge = document.getElementById('holidayMultBadge');
+    const oneHourLabel = document.getElementById('oneHourLabel');
+
+    const logPresentCount = document.getElementById('logPresentCount');
+    const logLeaveCount = document.getElementById('logLeaveCount');
+    const logNormalOtSum = document.getElementById('logNormalOtSum');
+    const logHolidayOtSum = document.getElementById('logHolidayOtSum');
+    const logGrossPreview = document.getElementById('logGrossPreview');
+    const headerGrossPreview = document.getElementById('headerGrossPreview');
+    const aedToInrRateInput = document.getElementById('aedToInrRate');
+    const convertedInrGross = document.getElementById('convertedInrGross');
+    const refreshRateBtn = document.getElementById('refreshRateBtn');
+    const rateStatusText = document.getElementById('rateStatusText');
+    const autoUpdateRateToggle = document.getElementById('autoUpdateRateToggle');
+
+    const saveHistoryBtn = document.getElementById('saveHistoryBtn');
+    const histTotalGross = document.getElementById('histTotalGross');
+    const histTotalOt = document.getElementById('histTotalOt');
+    const histAvgGross = document.getElementById('histAvgGross');
+    const historyListContainer = document.getElementById('historyListContainer');
+
+    const payslipModal = document.getElementById('payslipModal');
+    const payslipPeriod = document.getElementById('payslipPeriod');
+    const payslipBody = document.getElementById('payslipBody');
+    const viewPayslipBtn = document.getElementById('viewPayslipBtn');
+    const closePayslipBtn = document.getElementById('closePayslipBtn');
+    const printPayslipBtn = document.getElementById('printPayslipBtn');
+    const copyPayslipBtn = document.getElementById('copyPayslipBtn');
+    const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+
+    let state = {
+      syncFromLog: false,
+      activeMonth: '2026-11',
+      selectedDay: 15,
+      currencyLabel: 'AED',
+      fromCurrency: 'AED',
+      toCurrency: 'INR',
+      aedToInrRate: '23',
+      autoUpdateRate: true,
+      lastRateCheckDate: '',
+      rateHistory: [],
+      logsByMonth: {},
+      deductionsByMonth: {},
+      history: []
+    };
+
+    let lastCalculation = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('salary_tracker_step5_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              syncFromLog: Boolean(parsed.syncFromLog),
+              activeMonth: parsed.activeMonth || '2026-11',
+              selectedDay: parsed.selectedDay !== undefined ? parsed.selectedDay : null,
+              currencyLabel: parsed.currencyLabel !== undefined ? parsed.currencyLabel : 'AED',
+              fromCurrency: parsed.fromCurrency || 'AED',
+              toCurrency: parsed.toCurrency || 'INR',
+              aedToInrRate: parsed.aedToInrRate !== undefined ? parsed.aedToInrRate : '23',
+              autoUpdateRate: parsed.autoUpdateRate !== undefined ? Boolean(parsed.autoUpdateRate) : true,
+              lastRateCheckDate: parsed.lastRateCheckDate || '',
+              rateHistory: Array.isArray(parsed.rateHistory) ? parsed.rateHistory.slice(0, 5) : [],
+              logsByMonth: parsed.logsByMonth || {},
+              deductionsByMonth: parsed.deductionsByMonth || {},
+              history: Array.isArray(parsed.history) ? parsed.history : []
+            };
+            if (parsed.manualInputs) {
+              Object.keys(inputs).forEach((k) => {
+                if (k !== 'deduction' && parsed.manualInputs[k] !== undefined) {
+                  inputs[k].value = parsed.manualInputs[k];
+                }
+              });
+              if (state.deductionsByMonth[state.activeMonth] === undefined && parsed.manualInputs.deduction !== undefined) {
+                state.deductionsByMonth[state.activeMonth] = parsed.manualInputs.deduction;
+              }
+            }
+            if (state.deductionsByMonth[state.activeMonth] !== undefined) {
+              inputs.deduction.value = state.deductionsByMonth[state.activeMonth];
+            } else {
+              inputs.deduction.value = '0';
+            }
+            if (parsed.rateSettings) {
+              Object.keys(rateInputs).forEach((k) => {
+                if (parsed.rateSettings[k] !== undefined) {
+                  rateInputs[k].value = parsed.rateSettings[k];
+                }
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      syncMonthYearDropdowns(state.activeMonth);
+      syncToggle.checked = state.syncFromLog;
+      currencyLabelInput.value = state.currencyLabel;
+      fromCurrencySelect.value = state.fromCurrency;
+      toCurrencySelect.value = state.toCurrency;
+      aedToInrRateInput.value = state.aedToInrRate;
+      autoUpdateRateToggle.checked = state.autoUpdateRate;
+      updateExchangePairLabels();
+    }
+
+    function saveState() {
+      try {
+        const manualInputs = {};
+        Object.keys(inputs).forEach((k) => {
+          manualInputs[k] = inputs[k].value;
+        });
+        const rateSettings = {};
+        Object.keys(rateInputs).forEach((k) => {
+          rateSettings[k] = rateInputs[k].value;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...state,
+          manualInputs,
+          rateSettings
+        }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function getDaysInYearMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      if (!y || !m) return 30;
+      return new Date(y, m, 0).getDate();
+    }
+
+    function ensureMonthLog(ym) {
+      const totalDays = getDaysInYearMonth(ym);
+      const [y, m] = ym.split('-').map(Number);
+      if (!state.logsByMonth[ym] || state.logsByMonth[ym].length !== totalDays) {
+        const existing = state.logsByMonth[ym] || [];
+        const rows = [];
+        for (let d = 1; d <= totalDays; d++) {
+          const isSunday = y && m ? new Date(y, m - 1, d).getDay() === 0 : false;
+          if (existing[d - 1]) {
+            const prev = existing[d - 1];
+            const normalizedStatus = prev.status === 'holiday' ? 'present' : (prev.status || 'present');
+            const normalizedHoliday = prev.isHoliday !== undefined ? Boolean(prev.isHoliday) : (prev.status === 'holiday' || isSunday);
+            rows.push({ day: d, status: normalizedStatus, isHoliday: normalizedHoliday, ot: prev.ot || 0 });
+          } else {
+            rows.push({ day: d, status: 'present', isHoliday: isSunday, ot: 0 });
+          }
+        }
+        state.logsByMonth[ym] = rows;
+      } else {
+        state.logsByMonth[ym].forEach((r) => {
+          const isSunday = y && m ? new Date(y, m - 1, r.day).getDay() === 0 : false;
+          if (r.status === 'holiday') {
+            r.status = 'present';
+            r.isHoliday = true;
+          } else if (r.isHoliday === undefined) {
+            r.isHoliday = isSunday;
+          }
+        });
+      }
+      if (state.selectedDay !== null) {
+        if (state.selectedDay > totalDays) state.selectedDay = totalDays;
+        if (state.selectedDay < 1) state.selectedDay = 1;
+      }
+      return state.logsByMonth[ym];
+    }
+
+    function getNum(el) {
+      const val = parseFloat(el.value);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+
+    function getCurrency() {
+      return (currencyLabelInput.value || '').trim();
+    }
+
+    function formatWhole(num) {
+      return Math.round(num).toLocaleString('en-US');
+    }
+
+    function formatMoney(num, customCurr) {
+      const curr = customCurr !== undefined ? customCurr : getCurrency();
+      const formatted = formatWhole(num);
+      return curr ? `${curr} ${formatted}` : formatted;
+    }
+
+    function formatCount(num) {
+      return Number.isInteger(num) ? num.toString() : num.toFixed(1);
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      if (!y || !m) return ym;
+      return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    function updateSyncUI() {
+      syncToggle.checked = state.syncFromLog;
+      if (state.syncFromLog) {
+        syncBadge.textContent = 'Calendar Synced';
+        syncBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30';
+      } else {
+        syncBadge.textContent = 'Manual Mode';
+        syncBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-slate-200';
+      }
+    }
+
+    function computeLogTotals(ym) {
+      const rows = ensureMonthLog(ym);
+      const [y, m] = ym.split('-').map(Number);
+      let present = 0;
+      let leave = 0;
+      let normalOt = 0;
+      let holidayOt = 0;
+
+      rows.forEach((r) => {
+        const ot = Number.isFinite(parseFloat(r.ot)) && parseFloat(r.ot) >= 0 ? parseFloat(r.ot) : 0;
+        const isSunday = y && m ? new Date(y, m - 1, r.day).getDay() === 0 : false;
+        const useHolidayOt = isSunday || Boolean(r.isHoliday);
+
+        if (r.status === 'leave') {
+          leave += 1;
+        } else if (r.status === 'half') {
+          present += 0.5;
+          leave += 0.5;
+          if (useHolidayOt) {
+            holidayOt += ot;
+          } else {
+            normalOt += ot;
+          }
+        } else {
+          present += 1;
+          if (useHolidayOt) {
+            holidayOt += ot;
+          } else {
+            normalOt += ot;
+          }
+        }
+      });
+
+      return { totalDays: rows.length, present, leave, normalOt, holidayOt };
+    }
+
+    function applyLogToInputs() {
+      const totals = computeLogTotals(state.activeMonth);
+      logPresentCount.textContent = formatCount(totals.present);
+      logLeaveCount.textContent = formatCount(totals.leave);
+      logNormalOtSum.textContent = `${totals.normalOt} hrs`;
+      logHolidayOtSum.textContent = `${totals.holidayOt} hrs`;
+
+      if (state.syncFromLog) {
+        inputs.daysInMonth.value = totals.totalDays;
+        inputs.leaveDays.value = totals.leave;
+        inputs.otNormal.value = totals.normalOt;
+        inputs.otHoliday.value = totals.holidayOt;
+      }
+    }
+
+    function loadDeductionForActiveMonth() {
+      const saved = state.deductionsByMonth[state.activeMonth];
+      inputs.deduction.value = saved !== undefined ? saved : '0';
+    }
+
+    function calculateSalary() {
+      const daysInMonth = getNum(inputs.daysInMonth);
+      const salaryPerMonth = getNum(inputs.salaryPerMonth);
+      const leaveDays = getNum(inputs.leaveDays);
+      const otNormal = getNum(inputs.otNormal);
+      const otHoliday = getNum(inputs.otHoliday);
+      const deduction = getNum(inputs.deduction);
+
+      const basePct = rateInputs.basePct.value === '' ? 0 : getNum(rateInputs.basePct);
+      const normalMult = rateInputs.normalMult.value === '' ? 0 : getNum(rateInputs.normalMult);
+      const holidayMult = rateInputs.holidayMult.value === '' ? 0 : getNum(rateInputs.holidayMult);
+      const currency = getCurrency();
+
+      const fmtMult = (m) => Number.isInteger(m) ? m.toString() : parseFloat(m.toFixed(4)).toString();
+      const fmtPct = (p) => Number.isInteger(p) ? p.toString() : parseFloat(p.toFixed(2)).toString();
+
+      normalMultBadge.textContent = `(${fmtMult(normalMult)}×)`;
+      holidayMultBadge.textContent = `(${fmtMult(holidayMult)}×)`;
+      otSettingsSummary.textContent = `OT Rate Settings (${fmtPct(basePct)}% base, ${fmtMult(normalMult)}× / ${fmtMult(holidayMult)}×)`;
+      oneHourLabel.textContent = `One Hours on ${fmtPct(basePct)}%`;
+
+      if (daysInMonth <= 0) {
+        outputs.workedDays.textContent = '0';
+        outputs.leaveCut.textContent = formatMoney(0, currency);
+        outputs.oneHour80.textContent = formatMoney(0, currency);
+        outputs.earnSalary.textContent = formatMoney(0, currency);
+        outputs.totalOtPay.textContent = formatMoney(0, currency);
+        outputs.grossSalary.textContent = formatMoney(0, currency);
+        logGrossPreview.textContent = formatMoney(0, currency);
+        headerGrossPreview.textContent = formatMoney(0, currency);
+        convertedInrGross.textContent = '₹ 0';
+        lastCalculation = null;
+        return;
+      }
+
+      const workedDays = Math.max(0, daysInMonth - leaveDays);
+      const dailyRate = salaryPerMonth / daysInMonth;
+      const leaveCut = dailyRate * leaveDays;
+      const earnSalary = Math.max(0, salaryPerMonth - leaveCut);
+
+      const oneHour80 = (salaryPerMonth * (basePct / 100)) / (daysInMonth * 8);
+      const normalOtPay = otNormal * oneHour80 * normalMult;
+      const holidayOtPay = otHoliday * oneHour80 * holidayMult;
+      const totalOtPay = normalOtPay + holidayOtPay;
+      const grossSalary = earnSalary + totalOtPay - deduction;
+
+      lastCalculation = {
+        daysInMonth,
+        salaryPerMonth,
+        leaveDays,
+        workedDays,
+        otNormal,
+        otHoliday,
+        deduction,
+        leaveCut,
+        oneHour80,
+        earnSalary,
+        normalOtPay,
+        holidayOtPay,
+        totalOtPay,
+        grossSalary,
+        basePct,
+        normalMult,
+        holidayMult,
+        currency
+      };
+
+      outputs.workedDays.textContent = formatCount(workedDays);
+      outputs.leaveCut.textContent = formatMoney(leaveCut, currency);
+      outputs.oneHour80.textContent = formatMoney(oneHour80, currency);
+      outputs.earnSalary.textContent = formatMoney(earnSalary, currency);
+      outputs.totalOtPay.textContent = formatMoney(totalOtPay, currency);
+      outputs.grossSalary.textContent = formatMoney(grossSalary, currency);
+      logGrossPreview.textContent = formatMoney(grossSalary, currency);
+      headerGrossPreview.textContent = formatMoney(grossSalary, currency);
+
+      const convRate = getNum(aedToInrRateInput);
+      const convTotal = Math.round(grossSalary * convRate);
+      const formattedConv = formatTargetCurrency(convTotal, state.toCurrency);
+      convertedInrGross.textContent = formattedConv;
+      exchMonthGrossAed.textContent = formatMoney(grossSalary, currency);
+      exchMonthGrossInr.textContent = formattedConv;
+      renderRateHistory();
+    }
+
+    function formatTargetCurrency(amount, code) {
+      if (code === 'INR') {
+        return `₹ ${Math.round(amount).toLocaleString('en-IN')}`;
+      }
+      return `${code} ${Math.round(amount).toLocaleString('en-US')}`;
+    }
+
+    function formatRateDisplay(rate, code) {
+      const num = Number(rate) || 0;
+      const decimals = num >= 10 ? 2 : 4;
+      return code === 'INR' ? `₹ ${num.toFixed(decimals)}` : `${code} ${num.toFixed(decimals)}`;
+    }
+
+    function updateExchangePairLabels() {
+      const fromC = state.fromCurrency;
+      const toC = state.toCurrency;
+      exchangeSetupTitle.textContent = `Exchange Rate Setup (${fromC} → ${toC})`;
+      rateFromLabel.textContent = `1 ${fromC} =`;
+      rateToLabel.textContent = toC;
+      calConvertedLabel.textContent = `Estimated in ${toC}:`;
+      exchMonthToLabel.textContent = `Month Salary in ${toC}`;
+      rateHistoryPairLabel.textContent = `${fromC} → ${toC} & Gross Salary`;
+    }
+
+    function formatHistoryDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      if (!y || !m || !d) return dateStr;
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function renderRateHistory() {
+      const gross = lastCalculation ? lastCalculation.grossSalary : 0;
+      const items = Array.isArray(state.rateHistory) ? state.rateHistory : [];
+
+      if (items.length === 0) {
+        rateHistoryList.innerHTML = `
+          <div class="px-4 py-6 text-center text-xs text-slate-500">
+            Tap <strong>Update Live Rate</strong> while online to load the last 5 days of AED → INR rates.
+          </div>
+        `;
+        return;
+      }
+
+      const fromC = state.fromCurrency;
+      const toC = state.toCurrency;
+      rateHistoryList.innerHTML = items.map((entry, idx) => {
+        const rateNum = Number(entry.rate) || 0;
+        const convGross = Math.round(gross * rateNum);
+        const prevEntry = items[idx + 1];
+        let diffBadge = '';
+        if (prevEntry && Number(prevEntry.rate) > 0) {
+          const diff = rateNum - Number(prevEntry.rate);
+          if (Math.abs(diff) >= 0.0005) {
+            const sign = diff > 0 ? '+' : '';
+            const cls = diff > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50';
+            diffBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${cls}">${sign}${diff.toFixed(rateNum >= 10 ? 2 : 4)}</span>`;
+          }
+        }
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-slate-800">${formatHistoryDate(entry.date)}</div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-xs font-semibold text-indigo-700">1 ${fromC} = ${formatRateDisplay(rateNum, toC)}</span>
+                ${diffBadge}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm sm:text-base font-extrabold text-slate-900">${formatTargetCurrency(convGross, toC)}</div>
+              <div class="text-[10px] font-medium text-slate-500">Gross in ${toC}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSelectedDayEditor() {
+      if (state.selectedDay === null) {
+        noDateSelectedMsg.classList.remove('hidden');
+        dayEditorControls.classList.add('hidden');
+        return;
+      }
+      noDateSelectedMsg.classList.add('hidden');
+      dayEditorControls.classList.remove('hidden');
+
+      const ym = state.activeMonth;
+      const rows = ensureMonthLog(ym);
+      const [year, month] = ym.split('-').map(Number);
+      const idx = state.selectedDay - 1;
+      const row = rows[idx];
+      if (!row) return;
+
+      const dateObj = new Date(year, month - 1, row.day);
+      const isSunday = dateObj.getDay() === 0;
+      const isHol = isSunday || Boolean(row.isHoliday);
+      const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+      const monthShort = dateObj.toLocaleDateString('en-US', { month: 'short' });
+      const dayStr = String(row.day).padStart(2, '0');
+
+      selectedDateTitle.textContent = `${dayStr} ${monthShort} ${year} · ${dayName}`;
+      if (isSunday) {
+        selectedSundayTag.classList.remove('hidden');
+      } else {
+        selectedSundayTag.classList.add('hidden');
+      }
+
+      const baseBtnCls = 'py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ';
+      editBtnP.className = baseBtnCls + (row.status === 'present'
+        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
+      editBtnHD.className = baseBtnCls + (row.status === 'half'
+        ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
+      editBtnL.className = baseBtnCls + (row.status === 'leave'
+        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
+
+      if (isHol) {
+        editBtnH.className = 'w-full py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-between transition cursor-pointer bg-purple-600 text-white border-purple-600';
+        editBtnHState.textContent = isSunday ? 'AUTO (SUN)' : 'ON';
+        editBtnHState.className = 'px-2 py-0.5 rounded-md text-[11px] bg-white/20 text-white';
+      } else {
+        editBtnH.className = 'w-full py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-between transition cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100';
+        editBtnHState.textContent = 'OFF';
+        editBtnHState.className = 'px-2 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-600';
+      }
+
+      selectedOtInput.value = row.ot;
+      selectedOtInput.disabled = row.status === 'leave';
+      selectedOtInput.className = 'w-full border rounded-xl px-3 py-2 text-right text-base font-bold outline-none transition ' +
+        (row.status === 'leave'
+          ? 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed'
+          : 'bg-amber-50 border-amber-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 text-slate-900');
+
+      const activeChips = Array.isArray(row.otChips) ? row.otChips : [];
+      document.querySelectorAll('.ot-chip').forEach((chip) => {
+        const val = parseFloat(chip.getAttribute('data-ot-chip'));
+        const isLeave = row.status === 'leave';
+        chip.disabled = isLeave;
+        const isZeroActive = val === 0 && Boolean(row.noOt) && (parseFloat(row.ot) || 0) === 0;
+        const isChipActive = val > 0 && activeChips.includes(val);
+        if (isLeave) {
+          chip.className = 'ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed transition';
+        } else if (isChipActive) {
+          chip.className = 'ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-600 border border-orange-600 text-white shadow-xs cursor-pointer transition';
+        } else if (isZeroActive) {
+          chip.className = 'ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-800 text-white cursor-pointer transition';
+        } else {
+          chip.className = 'ot-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition';
+        }
+      });
+    }
+
+    function renderCalendar() {
+      const ym = state.activeMonth;
+      const rows = ensureMonthLog(ym);
+      const [year, month] = ym.split('-').map(Number);
+      const firstWeekday = new Date(year, month - 1, 1).getDay();
+
+      calendarGrid.innerHTML = '';
+
+      // Leading empty cells
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'bg-slate-50 min-h-[76px] sm:min-h-[88px]';
+        calendarGrid.appendChild(empty);
+      }
+
+      rows.forEach((row) => {
+        const dateObj = new Date(year, month - 1, row.day);
+        const isSunday = dateObj.getDay() === 0;
+        const isHol = isSunday || Boolean(row.isHoliday);
+        const isSelected = row.day === state.selectedDay;
+
+        let cellBg = 'bg-white hover:bg-slate-50';
+        if (row.status === 'leave') cellBg = 'bg-rose-50 hover:bg-rose-100/70';
+        else if (row.status === 'half') cellBg = 'bg-amber-50 hover:bg-amber-100/70';
+        else if (isHol) cellBg = 'bg-purple-50/70 hover:bg-purple-100/60';
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `relative min-w-0 p-1 sm:p-2 min-h-[76px] sm:min-h-[88px] flex flex-col items-center justify-between text-center transition cursor-pointer overflow-hidden ${cellBg} ` +
+          (isSelected ? 'ring-2 ring-inset ring-orange-500 z-10' : '');
+
+        // Row 1: Day number (with subtle dot on Sunday)
+        const topRow = document.createElement('div');
+        topRow.className = 'w-full flex items-center justify-between px-0.5';
+
+        const dayNum = document.createElement('span');
+        dayNum.className = 'text-[11px] sm:text-xs font-bold leading-none ' + (isSunday ? 'text-purple-700' : 'text-slate-700');
+        dayNum.textContent = row.day.toString();
+        topRow.appendChild(dayNum);
+
+        if (isSunday) {
+          const sunDot = document.createElement('span');
+          sunDot.className = 'w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0';
+          topRow.appendChild(sunDot);
+        }
+
+        // Row 2: Dedicated badges row (never shares space with 2-digit day numbers)
+        const badges = document.createElement('div');
+        badges.className = 'flex items-center justify-center gap-0.5 sm:gap-1 w-full my-0.5';
+
+        const statusBadge = document.createElement('span');
+        if (row.status === 'leave') {
+          statusBadge.textContent = 'L';
+          statusBadge.className = 'px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold leading-none bg-rose-600 text-white';
+        } else if (row.status === 'half') {
+          statusBadge.textContent = 'HD';
+          statusBadge.className = 'px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold leading-none bg-amber-500 text-white';
+        } else {
+          statusBadge.textContent = 'P';
+          statusBadge.className = 'px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold leading-none bg-emerald-600 text-white';
+        }
+        badges.appendChild(statusBadge);
+
+        if (isHol) {
+          const holBadge = document.createElement('span');
+          holBadge.textContent = 'H';
+          holBadge.className = 'px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold leading-none bg-purple-600 text-white';
+          badges.appendChild(holBadge);
+        }
+
+        // Row 3: OT pill or clean spacer for uniform height
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'w-full flex items-center justify-center min-h-[18px]';
+        const otVal = parseFloat(row.ot) || 0;
+        if (otVal > 0 && row.status !== 'leave') {
+          const otPill = document.createElement('span');
+          otPill.textContent = `+${otVal}h`;
+          otPill.className = 'inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold leading-none whitespace-nowrap shadow-xs ' +
+            (isHol ? 'bg-purple-600 text-white' : 'bg-sky-600 text-white');
+          bottomRow.appendChild(otPill);
+        } else if (row.noOt && row.status !== 'leave') {
+          const noOtPill = document.createElement('span');
+          noOtPill.textContent = 'No OT';
+          noOtPill.className = 'inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-semibold leading-none whitespace-nowrap bg-slate-200 text-slate-700';
+          bottomRow.appendChild(noOtPill);
+        } else {
+          const spacer = document.createElement('span');
+          spacer.textContent = isSunday ? 'Sun' : '';
+          spacer.className = 'text-[9px] font-medium text-purple-400 leading-none';
+          bottomRow.appendChild(spacer);
+        }
+
+        cell.appendChild(topRow);
+        cell.appendChild(badges);
+        cell.appendChild(bottomRow);
+
+        cell.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedDay = row.day;
+          renderCalendar();
+          renderSelectedDayEditor();
+          saveState();
+        });
+
+        calendarGrid.appendChild(cell);
+      });
+
+      // Trailing empty cells to complete the last week
+      const totalCells = firstWeekday + rows.length;
+      const remainder = totalCells % 7;
+      if (remainder !== 0) {
+        for (let i = 0; i < 7 - remainder; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'bg-slate-50 min-h-[76px] sm:min-h-[88px]';
+          calendarGrid.appendChild(empty);
+        }
+      }
+
+      renderSelectedDayEditor();
+    }
+
+    function updateSelectedDay(mutator) {
+      if (state.selectedDay === null) return;
+      const ym = state.activeMonth;
+      const rows = ensureMonthLog(ym);
+      const idx = state.selectedDay - 1;
+      if (!rows[idx]) return;
+      mutator(rows[idx], ym);
+      state.syncFromLog = true;
+      updateSyncUI();
+      renderCalendar();
+      applyLogToInputs();
+      calculateSalary();
+      saveState();
+    }
+
+    function shiftMonth(delta) {
+      const [y, m] = state.activeMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      const newYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      state.activeMonth = newYm;
+      state.selectedDay = 1;
+      syncMonthYearDropdowns(newYm);
+      loadDeductionForActiveMonth();
+      renderCalendar();
+      applyLogToInputs();
+      calculateSalary();
+      saveState();
+    }
+
+    function shiftSelectedDay(delta) {
+      if (state.selectedDay === null) return;
+      const totalDays = getDaysInYearMonth(state.activeMonth);
+      const target = state.selectedDay + delta;
+      if (target >= 1 && target <= totalDays) {
+        state.selectedDay = target;
+        renderCalendar();
+        saveState();
+      } else if (target < 1) {
+        const [y, m] = state.activeMonth.split('-').map(Number);
+        const prevD = new Date(y, m - 1, 0);
+        const prevYm = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}`;
+        state.activeMonth = prevYm;
+        state.selectedDay = prevD.getDate();
+        syncMonthYearDropdowns(prevYm);
+        loadDeductionForActiveMonth();
+        renderCalendar();
+        applyLogToInputs();
+        calculateSalary();
+        saveState();
+      } else {
+        const [y, m] = state.activeMonth.split('-').map(Number);
+        const nextD = new Date(y, m, 1);
+        const nextYm = `${nextD.getFullYear()}-${String(nextD.getMonth() + 1).padStart(2, '0')}`;
+        state.activeMonth = nextYm;
+        state.selectedDay = 1;
+        syncMonthYearDropdowns(nextYm);
+        loadDeductionForActiveMonth();
+        renderCalendar();
+        applyLogToInputs();
+        calculateSalary();
+        saveState();
+      }
+    }
+
+    function renderHistory() {
+      historyTabCount.textContent = state.history.length.toString();
+      const curr = getCurrency();
+
+      if (state.history.length === 0) {
+        histTotalGross.textContent = formatMoney(0, curr);
+        histTotalOt.textContent = '0 hrs';
+        histAvgGross.textContent = formatMoney(0, curr);
+        historyListContainer.innerHTML = `
+          <div class="text-center py-10 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+            <p class="text-sm font-medium text-slate-700">No saved months yet</p>
+            <p class="text-xs text-slate-500 mt-1">Click <strong>Save to History</strong> on the Salary Summary tab to store a month and compare it here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...state.history].sort((a, b) => b.month.localeCompare(a.month));
+      const totalGross = sorted.reduce((sum, item) => sum + item.grossSalary, 0);
+      const totalOt = sorted.reduce((sum, item) => sum + item.otNormal + item.otHoliday, 0);
+      const avgGross = totalGross / sorted.length;
+      const maxGross = Math.max(...sorted.map((item) => item.grossSalary), 1);
+
+      histTotalGross.textContent = formatMoney(totalGross, curr);
+      histTotalOt.textContent = `${totalOt} hrs`;
+      histAvgGross.textContent = formatMoney(avgGross, curr);
+
+      historyListContainer.innerHTML = '';
+
+      sorted.forEach((item) => {
+        const itemCurr = item.currency !== undefined ? item.currency : curr;
+        const card = document.createElement('div');
+        card.className = 'border border-slate-200 rounded-xl p-4 bg-white space-y-2.5';
+
+        const barPct = Math.max(8, Math.round((item.grossSalary / maxGross) * 100));
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">${formatMonthLabel(item.month)}</div>
+              <div class="text-xs text-slate-500">
+                Worked: ${formatCount(item.workedDays)}d · Leave: ${formatCount(item.leaveDays)}d · OT: ${item.otNormal + item.otHoliday}h
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-base font-bold text-emerald-700">${formatMoney(item.grossSalary, itemCurr)}</div>
+              <div class="text-[11px] text-slate-500">OT Pay: ${formatMoney(item.totalOtPay, itemCurr)}</div>
+            </div>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full" style="width: ${barPct}%"></div>
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center justify-end gap-2 pt-1';
+
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.textContent = 'Load Month';
+        loadBtn.className = 'text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer';
+        loadBtn.addEventListener('click', () => {
+          state.syncFromLog = false;
+          state.activeMonth = item.month;
+          syncMonthYearDropdowns(item.month);
+          inputs.daysInMonth.value = item.daysInMonth;
+          inputs.salaryPerMonth.value = item.salaryPerMonth;
+          inputs.leaveDays.value = item.leaveDays;
+          inputs.otNormal.value = item.otNormal;
+          inputs.otHoliday.value = item.otHoliday;
+          inputs.deduction.value = item.deduction;
+          state.deductionsByMonth[item.month] = String(item.deduction);
+          rateInputs.basePct.value = item.basePct || 80;
+          rateInputs.normalMult.value = item.normalMult || 1.25;
+          rateInputs.holidayMult.value = item.holidayMult || 1.50;
+          if (item.currency !== undefined) {
+            state.currencyLabel = item.currency;
+            currencyLabelInput.value = item.currency;
+          }
+          updateSyncUI();
+          renderCalendar();
+          calculateSalary();
+          saveState();
+          switchTab('summary');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = 'Remove';
+        delBtn.className = 'text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition cursor-pointer';
+        delBtn.addEventListener('click', () => {
+          state.history = state.history.filter((h) => h.month !== item.month);
+          renderHistory();
+          saveState();
+        });
+
+        actions.appendChild(loadBtn);
+        actions.appendChild(delBtn);
+        card.appendChild(actions);
+        historyListContainer.appendChild(card);
+      });
+    }
+
+    function saveCurrentToHistory() {
+      if (!lastCalculation) return;
+      const entry = {
+        month: state.activeMonth,
+        ...lastCalculation,
+        savedAt: new Date().toISOString()
+      };
+      const existingIdx = state.history.findIndex((h) => h.month === state.activeMonth);
+      if (existingIdx >= 0) {
+        state.history[existingIdx] = entry;
+      } else {
+        state.history.push(entry);
+      }
+      renderHistory();
+      saveState();
+      saveHistoryBtn.textContent = 'Saved!';
+      setTimeout(() => {
+        saveHistoryBtn.textContent = 'Save to History';
+      }, 1800);
+    }
+
+    function openPayslipModal() {
+      if (!lastCalculation) return;
+      const c = lastCalculation;
+      const monthLabel = formatMonthLabel(state.activeMonth);
+      payslipPeriod.textContent = state.syncFromLog ? `${monthLabel} (From Calendar Log)` : `${monthLabel} (Manual Entry)`;
+
+      const rows = [
+        ['Day in Month', c.daysInMonth],
+        ['Worked Days', formatCount(c.workedDays)],
+        ['Leave Days', formatCount(c.leaveDays)],
+        ['Base Salary / Month', formatMoney(c.salaryPerMonth, c.currency)],
+        ['Salary Cut on Leave', `- ${formatMoney(c.leaveCut, c.currency)}`],
+        ['Earned Base Salary', formatMoney(c.earnSalary, c.currency)],
+        [`Normal OT (${c.otNormal} hrs × ${c.normalMult.toFixed(2)}×)`, `+ ${formatMoney(c.normalOtPay, c.currency)}`],
+        [`Holiday OT (${c.otHoliday} hrs × ${c.holidayMult.toFixed(2)}×)`, `+ ${formatMoney(c.holidayOtPay, c.currency)}`],
+        ['Deductions', `- ${formatMoney(c.deduction, c.currency)}`]
+      ];
+
+      payslipBody.innerHTML = rows.map(([label, val]) => `
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-600">${label}</span>
+          <span class="font-semibold text-slate-900">${val}</span>
+        </div>
+      `).join('') + `
+        <div class="flex items-center justify-between pt-2 mt-2 border-t-2 border-emerald-300 bg-emerald-50 px-3 py-2.5 rounded-xl">
+          <span class="font-bold text-emerald-950">Gross Salary</span>
+          <span class="text-lg font-bold text-emerald-950">${formatMoney(c.grossSalary, c.currency)}</span>
+        </div>
+      `;
+
+      payslipModal.classList.remove('hidden');
+    }
+
+    function buildSummaryText() {
+      if (!lastCalculation) return '';
+      const c = lastCalculation;
+      return [
+        `Monthly Salary Summary (${state.activeMonth})`,
+        `Day in Month: ${c.daysInMonth}`,
+        `Worked Days: ${formatCount(c.workedDays)}`,
+        `Leave: ${formatCount(c.leaveDays)}`,
+        `Salary/Month: ${formatMoney(c.salaryPerMonth, c.currency)}`,
+        `Salary Cut on Leave: ${formatMoney(c.leaveCut, c.currency)}`,
+        `Earn Salary: ${formatMoney(c.earnSalary, c.currency)}`,
+        `OT Normal (${c.otNormal}h @ ${c.normalMult}x): ${formatMoney(c.normalOtPay, c.currency)}`,
+        `OT Holiday (${c.otHoliday}h @ ${c.holidayMult}x): ${formatMoney(c.holidayOtPay, c.currency)}`,
+        `Deduction: ${formatMoney(c.deduction, c.currency)}`,
+        `Gross Salary: ${formatMoney(c.grossSalary, c.currency)}`
+      ].join('\n');
+    }
+
+    function downloadCsv() {
+      if (!lastCalculation) return;
+      const c = lastCalculation;
+      const ym = state.activeMonth;
+      const logRows = ensureMonthLog(ym);
+
+      const lines = [
+        ['Salary Summary', ym, c.currency || ''],
+        ['Metric', 'Value'],
+        ['Day in Month', c.daysInMonth],
+        ['Salary/Month', c.salaryPerMonth],
+        ['Leave', c.leaveDays],
+        ['Worked Days', c.workedDays],
+        ['OT Hours Normal Days', c.otNormal],
+        ['OT Hours Holidays', c.otHoliday],
+        ['Deduction', c.deduction],
+        ['Salary Cut On Leave', Math.round(c.leaveCut)],
+        [`One Hours on ${Math.round(c.basePct)}%`, Math.round(c.oneHour80)],
+        ['Earn Salary', Math.round(c.earnSalary)],
+        ['Total OT Pay', Math.round(c.totalOtPay)],
+        ['Gross Salary', Math.round(c.grossSalary)],
+        [],
+        ['Daily Attendance & OT Log', ym],
+        ['Day', 'Status', 'Holiday OT', 'OT Hours']
+      ];
+
+      logRows.forEach((r) => {
+        lines.push([`${ym}-${String(r.day).padStart(2, '0')}`, r.status, r.isHoliday ? 'Yes' : 'No', r.ot]);
+      });
+
+      const csvContent = lines.map((row) => row.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `salary-report-${ym}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function switchTab(tab) {
+      const activeTabCls = 'px-4 py-3 text-sm font-semibold border-b-2 border-orange-600 text-orange-700 transition cursor-pointer whitespace-nowrap';
+      const inactiveTabCls = 'px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
+
+      calendarView.classList.add('hidden');
+      summaryView.classList.add('hidden');
+      historyView.classList.add('hidden');
+      exchangeView.classList.add('hidden');
+
+      tabCalendarBtn.className = inactiveTabCls;
+      tabSummaryBtn.className = inactiveTabCls;
+      tabHistoryBtn.className = inactiveTabCls;
+      tabExchangeBtn.className = inactiveTabCls;
+      tabCalendarBtn.setAttribute('aria-selected', 'false');
+      tabSummaryBtn.setAttribute('aria-selected', 'false');
+      tabHistoryBtn.setAttribute('aria-selected', 'false');
+      tabExchangeBtn.setAttribute('aria-selected', 'false');
+
+      if (tab === 'calendar') {
+        calendarView.classList.remove('hidden');
+        tabCalendarBtn.className = activeTabCls;
+        tabCalendarBtn.setAttribute('aria-selected', 'true');
+      } else if (tab === 'summary') {
+        summaryView.classList.remove('hidden');
+        tabSummaryBtn.className = activeTabCls;
+        tabSummaryBtn.setAttribute('aria-selected', 'true');
+      } else if (tab === 'history') {
+        historyView.classList.remove('hidden');
+        tabHistoryBtn.className = activeTabCls;
+        tabHistoryBtn.setAttribute('aria-selected', 'true');
+        renderHistory();
+      } else {
+        exchangeView.classList.remove('hidden');
+        tabExchangeBtn.className = activeTabCls;
+        tabExchangeBtn.setAttribute('aria-selected', 'true');
+        renderRateHistory();
+      }
+    }
+
+    tabCalendarBtn.addEventListener('click', () => switchTab('calendar'));
+    tabSummaryBtn.addEventListener('click', () => switchTab('summary'));
+    tabHistoryBtn.addEventListener('click', () => switchTab('history'));
+    tabExchangeBtn.addEventListener('click', () => switchTab('exchange'));
+    openExchangeTabBtn.addEventListener('click', () => switchTab('exchange'));
+
+
+
+    prevMonthBtn.addEventListener('click', () => shiftMonth(-1));
+    nextMonthBtn.addEventListener('click', () => shiftMonth(1));
+    prevDayBtn.addEventListener('click', () => shiftSelectedDay(-1));
+    nextDayBtn.addEventListener('click', () => shiftSelectedDay(1));
+
+    editBtnP.addEventListener('click', () => updateSelectedDay((r) => { r.status = 'present'; }));
+    editBtnHD.addEventListener('click', () => updateSelectedDay((r) => { r.status = 'half'; }));
+    editBtnL.addEventListener('click', () => updateSelectedDay((r) => { r.status = 'leave'; r.ot = 0; r.otChips = []; r.noOt = false; }));
+    editBtnH.addEventListener('click', () => updateSelectedDay((r, ym) => {
+      const [y, m] = ym.split('-').map(Number);
+      const isSunday = y && m ? new Date(y, m - 1, r.day).getDay() === 0 : false;
+      r.isHoliday = isSunday ? true : !Boolean(r.isHoliday);
+    }));
+
+    selectedOtInput.addEventListener('input', () => {
+      const val = parseFloat(selectedOtInput.value);
+      updateSelectedDay((r) => {
+        r.ot = Number.isFinite(val) && val >= 0 ? val : 0;
+        r.otChips = [];
+        r.noOt = false;
+      });
+    });
+
+    document.querySelectorAll('.ot-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const val = parseFloat(chip.getAttribute('data-ot-chip')) || 0;
+        updateSelectedDay((r) => {
+          if (r.status === 'leave') return;
+          if (val === 0) {
+            r.otChips = [];
+            r.ot = 0;
+            r.noOt = !Boolean(r.noOt);
+            return;
+          }
+          r.noOt = false;
+          const chips = Array.isArray(r.otChips) ? [...r.otChips] : [];
+          const idx = chips.indexOf(val);
+          if (idx >= 0) {
+            chips.splice(idx, 1);
+          } else {
+            chips.push(val);
+          }
+          r.otChips = chips;
+          r.ot = chips.reduce((sum, n) => sum + n, 0);
+        });
+      });
+    });
+
+    syncToggle.addEventListener('change', () => {
+      state.syncFromLog = syncToggle.checked;
+      updateSyncUI();
+      applyLogToInputs();
+      calculateSalary();
+      saveState();
+    });
+
+    function handleMonthYearChange() {
+      const newYm = `${yearSelect.value}-${monthSelect.value}`;
+      state.activeMonth = newYm;
+      state.selectedDay = 1;
+      loadDeductionForActiveMonth();
+      renderCalendar();
+      applyLogToInputs();
+      calculateSalary();
+      saveState();
+    }
+
+    monthSelect.addEventListener('change', handleMonthYearChange);
+    yearSelect.addEventListener('change', handleMonthYearChange);
+
+    clearMonthBtn.addEventListener('click', () => {
+      clearConfirmText.textContent = `Are you sure you want to reset all attendance and overtime entries for ${formatMonthLabel(state.activeMonth)}?`;
+      clearConfirmModal.classList.remove('hidden');
+    });
+
+    cancelClearBtn.addEventListener('click', () => {
+      clearConfirmModal.classList.add('hidden');
+    });
+
+    clearConfirmModal.addEventListener('click', (e) => {
+      if (e.target === clearConfirmModal) {
+        clearConfirmModal.classList.add('hidden');
+      }
+    });
+
+    confirmClearBtn.addEventListener('click', () => {
+      clearConfirmModal.classList.add('hidden');
+      delete state.logsByMonth[state.activeMonth];
+      ensureMonthLog(state.activeMonth);
+      renderCalendar();
+      applyLogToInputs();
+      calculateSalary();
+      saveState();
+    });
+
+    Object.entries(inputs).forEach(([key, input]) => {
+      input.addEventListener('input', () => {
+        if (key === 'deduction') {
+          state.deductionsByMonth[state.activeMonth] = input.value;
+        }
+        if (['daysInMonth', 'leaveDays', 'otNormal', 'otHoliday'].includes(key)) {
+          state.syncFromLog = false;
+          updateSyncUI();
+        }
+        calculateSalary();
+        saveState();
+      });
+    });
+
+    normalMultBadge.addEventListener('click', () => {
+      otSettingsDetails.open = true;
+      rateInputs.normalMult.focus();
+      rateInputs.normalMult.select();
+    });
+
+    holidayMultBadge.addEventListener('click', () => {
+      otSettingsDetails.open = true;
+      rateInputs.holidayMult.focus();
+      rateInputs.holidayMult.select();
+    });
+
+    Object.values(rateInputs).forEach((input) => {
+      input.addEventListener('input', () => {
+        calculateSalary();
+        saveState();
+      });
+    });
+
+    currencyLabelInput.addEventListener('input', () => {
+      state.currencyLabel = currencyLabelInput.value;
+      calculateSalary();
+      renderHistory();
+      saveState();
+    });
+
+    aedToInrRateInput.addEventListener('input', () => {
+      state.aedToInrRate = aedToInrRateInput.value;
+      calculateSalary();
+      saveState();
+    });
+
+    saveHistoryBtn.addEventListener('click', saveCurrentToHistory);
+    viewPayslipBtn.addEventListener('click', openPayslipModal);
+    closePayslipBtn.addEventListener('click', () => payslipModal.classList.add('hidden'));
+    payslipModal.addEventListener('click', (e) => {
+      if (e.target === payslipModal) {
+        payslipModal.classList.add('hidden');
+      }
+    });
+    printPayslipBtn.addEventListener('click', () => window.print());
+    downloadCsvBtn.addEventListener('click', downloadCsv);
+
+    copyPayslipBtn.addEventListener('click', () => {
+      const text = buildSummaryText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          copyPayslipBtn.textContent = 'Copied!';
+          setTimeout(() => { copyPayslipBtn.textContent = 'Copy Summary'; }, 2000);
+        }).catch(() => {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      copyPayslipBtn.textContent = 'Copied!';
+      setTimeout(() => { copyPayslipBtn.textContent = 'Copy Summary'; }, 2000);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (calendarView.classList.contains('hidden')) return;
+      if (state.selectedDay === null) return;
+      if (!document.contains(e.target)) return;
+      if (calendarGrid.contains(e.target) || dayEditorPanel.contains(e.target)) return;
+      state.selectedDay = null;
+      renderCalendar();
+      saveState();
+    });
+
+    window.addEventListener('pagehide', saveState);
+    window.addEventListener('beforeunload', saveState);
+
+    async function fetchRateForDate(tag, fromCode, toCode) {
+      const f = fromCode.toLowerCase();
+      const t = toCode.toLowerCase();
+      if (f === t) {
+        const today = new Date().toISOString().slice(0, 10);
+        return { date: tag === 'latest' ? today : tag, rate: 1 };
+      }
+      const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${tag}/v1/currencies/${f}.min.json`);
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+      const rate = data && data[f] && typeof data[f][t] === 'number' ? data[f][t] : null;
+      if (!rate || rate <= 0) throw new Error('Invalid rate');
+      const rounded = rate >= 10 ? Number(rate.toFixed(2)) : Number(rate.toFixed(4));
+      return { date: data.date || tag, rate: rounded };
+    }
+
+    async function fetchLiveAedToInrRate() {
+      const fromC = state.fromCurrency;
+      const toC = state.toCurrency;
+      rateStatusText.textContent = `Fetching live ${fromC} → ${toC} rate & 5-day history...`;
+      refreshRateBtn.disabled = true;
+      try {
+        const latest = await fetchRateForDate('latest', fromC, toC);
+        const formattedRate = latest.rate >= 10 ? latest.rate.toFixed(2) : latest.rate.toFixed(4);
+        aedToInrRateInput.value = formattedRate;
+        state.aedToInrRate = formattedRate;
+
+        const baseDate = new Date(`${latest.date}T00:00:00`);
+        const pastTags = [];
+        for (let i = 1; i <= 4; i++) {
+          const d = new Date(baseDate);
+          d.setDate(d.getDate() - i);
+          pastTags.push(d.toISOString().slice(0, 10));
+        }
+
+        const results = await Promise.allSettled(pastTags.map((tag) => fetchRateForDate(tag, fromC, toC)));
+        const historyEntries = [latest];
+        results.forEach((r) => {
+          if (r.status === 'fulfilled' && r.value) {
+            if (!historyEntries.some((h) => h.date === r.value.date)) {
+              historyEntries.push(r.value);
+            }
+          }
+        });
+        historyEntries.sort((a, b) => b.date.localeCompare(a.date));
+        state.rateHistory = historyEntries.slice(0, 5);
+        state.lastRateCheckDate = getLocalDateStr();
+
+        calculateSalary();
+        renderRateHistory();
+        saveState();
+        rateStatusText.textContent = `Live rate updated: 1 ${fromC} = ${formattedRate} ${toC} (${latest.date})`;
+      } catch (e) {
+        rateStatusText.textContent = 'Offline or unavailable — using saved rate & cached history.';
+        renderRateHistory();
+      } finally {
+        refreshRateBtn.disabled = false;
+      }
+    }
+
+    function onCurrencyPairChange() {
+      state.fromCurrency = fromCurrencySelect.value;
+      state.toCurrency = toCurrencySelect.value;
+      updateExchangePairLabels();
+      saveState();
+      if (state.autoUpdateRate) {
+        fetchLiveAedToInrRate();
+      } else {
+        calculateSalary();
+      }
+    }
+
+    fromCurrencySelect.addEventListener('change', onCurrencyPairChange);
+    toCurrencySelect.addEventListener('change', onCurrencyPairChange);
+    swapCurrencyBtn.addEventListener('click', () => {
+      const prevFrom = fromCurrencySelect.value;
+      fromCurrencySelect.value = toCurrencySelect.value;
+      toCurrencySelect.value = prevFrom;
+      onCurrencyPairChange();
+    });
+
+    refreshRateBtn.addEventListener('click', fetchLiveAedToInrRate);
+
+    autoUpdateRateToggle.addEventListener('change', () => {
+      state.autoUpdateRate = autoUpdateRateToggle.checked;
+      saveState();
+      if (state.autoUpdateRate) {
+        fetchLiveAedToInrRate();
+      } else {
+        rateStatusText.textContent = 'Auto-update OFF — using your manual rate.';
+      }
+    });
+
+    loadState();
+    updateSyncUI();
+    renderCalendar();
+    applyLogToInputs();
+    calculateSalary();
+    renderHistory();
+    function getLocalDateStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function checkDailyRateUpdate() {
+      if (!state.autoUpdateRate) return;
+      if (state.lastRateCheckDate !== getLocalDateStr()) {
+        fetchLiveAedToInrRate();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        checkDailyRateUpdate();
+      }
+    });
+
+    setInterval(checkDailyRateUpdate, 60 * 60 * 1000);
+
+    if (state.autoUpdateRate) {
+      fetchLiveAedToInrRate();
+    } else {
+      rateStatusText.textContent = 'Auto-update OFF — using your saved manual rate.';
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
